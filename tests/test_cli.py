@@ -1,9 +1,19 @@
 import asyncio
+import io
+import logging
+import re
+import socket
+from types import SimpleNamespace
 
 import pytest
 
 from zigpy_cli import cli as cli_module
-from zigpy_cli.cli import click_coroutine, get_or_create_event_loop
+from zigpy_cli.cli import (
+    _configure_cli_logging,
+    click_coroutine,
+    get_or_create_event_loop,
+)
+from zigpy_cli.const import TRACE
 
 
 @pytest.fixture(autouse=True)
@@ -73,3 +83,65 @@ def test_get_or_create_event_loop_reregisters_cleared_loop():
 
     assert get_or_create_event_loop() is loop
     assert asyncio.get_event_loop() is loop
+
+
+@pytest.mark.parametrize(
+    "verbosity,level",
+    [
+        (0, logging.WARNING),
+        (1, logging.INFO),
+        (2, logging.DEBUG),
+        (3, TRACE),
+        (4, TRACE),
+    ],
+)
+def test_cli_logging_level(mocker, verbosity, level):
+    logger = logging.Logger("zigpy_cli_test")
+    root_logger = logging.Logger("root")
+    mocker.patch("zigpy_cli.cli.LOGGER", logger)
+    mocker.patch("zigpy_cli.cli.ROOT_LOGGER", root_logger)
+    configure_logging = mocker.patch("zigpy_cli.cli._configure_cli_logging")
+
+    cli_module.cli.callback(verbosity)
+
+    assert logger.level == level
+    assert root_logger.level == level
+    configure_logging.assert_called_once_with()
+
+
+def test_cli_logging_format_and_handler_reuse(mocker, capsys, monkeypatch):
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    logger = logging.Logger("zigpy_cli_test", level=logging.INFO)
+    mocker.patch("zigpy_cli.cli.ROOT_LOGGER", logger)
+
+    _configure_cli_logging()
+    handler = logger.handlers[0]
+    handler.setLevel(logging.WARNING)
+    _configure_cli_logging()
+    logger.info("test message")
+
+    assert logger.handlers == [handler]
+    output = capsys.readouterr().err
+    assert re.fullmatch(
+        rf"\d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}}:\d{{2}}\.\d{{3}} "
+        rf"{re.escape(socket.gethostname())} zigpy_cli_test INFO test message\n",
+        output,
+    )
+
+
+def test_cli_logging_colors_trace_level(mocker, monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    stream = io.StringIO()
+    stream.isatty = lambda: True
+    logger = logging.Logger("zigpy_cli_test", level=TRACE)
+    logger.addHandler(logging.StreamHandler(stream))
+    mocker.patch("zigpy_cli.cli.ROOT_LOGGER", logger)
+    mocker.patch("zigpy_cli.cli.sys", SimpleNamespace(stderr=stream))
+
+    _configure_cli_logging()
+    record = logging.LogRecord("zigpy_cli_test", TRACE, __file__, 1, "trace", (), None)
+    record.levelname = "TRACE"
+    logger.handle(record)
+
+    assert "TRACE" in stream.getvalue()
+    assert "\x1b[" in stream.getvalue()

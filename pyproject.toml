@@ -15,7 +15,7 @@ license = {text = "GPL-3.0"}
 requires-python = ">=3.12"
 dependencies = [
     "click>=8.1",
-    "coloredlogs>=15.0",
+    "colorlog>=6.7.0",
     "scapy>=2.5.0",
     "zigpy>=2.0.0",
     "bellows>=0.47.0",
