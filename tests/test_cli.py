@@ -106,7 +106,7 @@ def test_cli_logging_level(mocker, verbosity, level):
 
     assert logger.level == level
     assert root_logger.level == level
-    configure_logging.assert_called_once_with()
+    configure_logging.assert_called_once_with(level)
 
 
 def test_cli_logging_format_and_handler_reuse(mocker, capsys, monkeypatch):
@@ -114,10 +114,10 @@ def test_cli_logging_format_and_handler_reuse(mocker, capsys, monkeypatch):
     logger = logging.Logger("zigpy_cli_test", level=logging.INFO)
     mocker.patch("zigpy_cli.cli.ROOT_LOGGER", logger)
 
-    _configure_cli_logging()
+    _configure_cli_logging(logging.WARNING)
     handler = logger.handlers[0]
-    handler.setLevel(logging.WARNING)
-    _configure_cli_logging()
+    assert handler.level == logging.WARNING
+    _configure_cli_logging(logging.INFO)
     logger.info("test message")
 
     assert logger.handlers == [handler]
@@ -138,7 +138,7 @@ def test_cli_logging_colors_trace_level(mocker, monkeypatch):
     mocker.patch("zigpy_cli.cli.ROOT_LOGGER", logger)
     mocker.patch("zigpy_cli.cli.sys", SimpleNamespace(stderr=stream))
 
-    _configure_cli_logging()
+    _configure_cli_logging(TRACE)
     record = logging.LogRecord("zigpy_cli_test", TRACE, __file__, 1, "trace", (), None)
     record.levelname = "TRACE"
     logger.handle(record)

@@ -47,7 +47,7 @@ def click_coroutine(cmd):
     return inner
 
 
-def _configure_cli_logging() -> None:
+def _configure_cli_logging(log_level: int) -> None:
     """Configure a colored console handler without duplicating it."""
     handler = next(
         (
@@ -62,7 +62,7 @@ def _configure_cli_logging() -> None:
         handler = logging.StreamHandler()
         ROOT_LOGGER.addHandler(handler)
 
-    handler.setLevel(logging.NOTSET)
+    handler.setLevel(log_level)
     handler.setFormatter(
         colorlog.ColoredFormatter(
             fmt=(
@@ -95,4 +95,4 @@ def cli(verbose):
     LOGGER.setLevel(log_level)
     ROOT_LOGGER.setLevel(log_level)
 
-    _configure_cli_logging()
+    _configure_cli_logging(log_level)
