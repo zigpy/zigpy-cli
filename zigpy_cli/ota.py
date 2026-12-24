@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import collections
 import hashlib
+import itertools
 import json
 import logging
 import pathlib
@@ -257,10 +258,7 @@ def reconstruct_from_pcaps(
         for offset, chunk in sorted(ota_chunks[image_key]):
             current_value = buffer[offset : offset + len(chunk)]
 
-            if (
-                all(c is not None for c in buffer[offset : offset + len(chunk)])
-                and current_value != chunk
-            ):
+            if None not in current_value and bytes(current_value) != chunk:
                 LOGGER.error(
                     f"Inconsistent {len(chunk)} bytes starting at offset"
                     f" 0x{offset:08X}: was {current_value}, now {chunk}"
@@ -268,24 +266,15 @@ def reconstruct_from_pcaps(
 
             buffer[offset : offset + len(chunk)] = chunk
 
-        missing_indices = [o for o, v in enumerate(buffer) if v is None]
+        # For readability, combine the missing indices into ranges
         missing_ranges = []
 
-        # For readability, combine the list of missing indices into a list of ranges
-        if missing_indices:
-            start = missing_indices[0]
-            count = 0
-
-            for i in missing_indices[1:]:
-                if i == start + count + 1:
-                    count += 1
-                else:
-                    missing_ranges.append((start, count + 1))
-                    start = i
-                    count = 0
-
-            if count > 0:
-                missing_ranges.append((start, count + 1))
+        for is_missing, group in itertools.groupby(
+            enumerate(buffer), key=lambda item: item[1] is None
+        ):
+            if is_missing:
+                offsets = [offset for offset, _ in group]
+                missing_ranges.append((offsets[0], len(offsets)))
 
         for start, count in missing_ranges:
             LOGGER.error(
