@@ -12,5 +12,8 @@ jobs:
       CACHE_VERSION: 3
       PRE_COMMIT_CACHE_PATH: ~/.cache/pre-commit
       MINIMUM_COVERAGE_PERCENTAGE: 1
+      # The package requires Python >=3.12
+      PYTHON_VERSION_DEFAULT: "3.12"
+      PYTHON_MATRIX: '"3.12", "3.13", "3.14"'
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
