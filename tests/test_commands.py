@@ -104,6 +104,9 @@ def _ota_packet(**payload):
         # Only a part of the chunk was captured before
         (4, {0: "0102", 1: "0203"}, "010203ab", False),
         (4, {0: "0102", 1: "0503"}, "010503ab", True),
+        # Chunks past the end of the image
+        (4, {0: "01020304", 4: "0506"}, "010203040506", True),
+        (4, {0: "010203", 3: "0405"}, "0102030405", True),
     ],
 )
 def test_reconstruct_from_pcaps(tmp_path, caplog, size, chunks, expected, inconsistent):
