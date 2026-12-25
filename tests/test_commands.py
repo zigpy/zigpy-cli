@@ -101,6 +101,9 @@ def _ota_packet(**payload):
         # Chunks overlap, with the same and with different contents
         (4, {0: "01020304", 2: "0304"}, "01020304", False),
         (4, {0: "01020304", 2: "0505"}, "01020505", True),
+        # Only a part of the chunk was captured before
+        (4, {0: "0102", 1: "0203"}, "010203ab", False),
+        (4, {0: "0102", 1: "0503"}, "010503ab", True),
     ],
 )
 def test_reconstruct_from_pcaps(tmp_path, caplog, size, chunks, expected, inconsistent):

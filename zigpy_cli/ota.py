@@ -258,7 +258,7 @@ def reconstruct_from_pcaps(
         for offset, chunk in sorted(ota_chunks[image_key]):
             current_value = buffer[offset : offset + len(chunk)]
 
-            if None not in current_value and bytes(current_value) != chunk:
+            if any(old not in (None, new) for old, new in zip(current_value, chunk)):
                 LOGGER.error(
                     f"Inconsistent {len(chunk)} bytes starting at offset"
                     f" 0x{offset:08X}: was {current_value}, now {chunk}"
