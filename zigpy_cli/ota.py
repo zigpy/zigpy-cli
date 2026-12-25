@@ -259,7 +259,7 @@ def reconstruct_from_pcaps(
             current_value = buffer[offset : offset + len(chunk)]
 
             # A chunk past the end of the image is inconsistent with the image's size
-            if len(current_value) < len(chunk) or any(
+            if offset + len(chunk) > image_size or any(
                 old not in (None, new) for old, new in zip(current_value, chunk)
             ):
                 LOGGER.error(

@@ -91,25 +91,28 @@ def _ota_packet(**payload):
 
 
 @pytest.mark.parametrize(
-    "size, chunks, expected, inconsistent",
+    "size, chunks, expected, num_inconsistent",
     [
-        (4, {0: "0102", 2: "0304"}, "01020304", False),
+        (4, {0: "0102", 2: "0304"}, "01020304", 0),
         # A single missing byte, at the end and in between
-        (5, {0: "0102", 2: "0304"}, "01020304ab", False),
-        (6, {0: "0102", 3: "0405"}, "0102ab0405ab", False),
-        (8, {2: "0304"}, "abab0304abababab", False),
+        (5, {0: "0102", 2: "0304"}, "01020304ab", 0),
+        (6, {0: "0102", 3: "0405"}, "0102ab0405ab", 0),
+        (8, {2: "0304"}, "abab0304abababab", 0),
         # Chunks overlap, with the same and with different contents
-        (4, {0: "01020304", 2: "0304"}, "01020304", False),
-        (4, {0: "01020304", 2: "0505"}, "01020505", True),
+        (4, {0: "01020304", 2: "0304"}, "01020304", 0),
+        (4, {0: "01020304", 2: "0505"}, "01020505", 1),
         # Only a part of the chunk was captured before
-        (4, {0: "0102", 1: "0203"}, "010203ab", False),
-        (4, {0: "0102", 1: "0503"}, "010503ab", True),
+        (4, {0: "0102", 1: "0203"}, "010203ab", 0),
+        (4, {0: "0102", 1: "0503"}, "010503ab", 1),
         # Chunks past the end of the image
-        (4, {0: "01020304", 4: "0506"}, "010203040506", True),
-        (4, {0: "010203", 3: "0405"}, "0102030405", True),
+        (4, {0: "01020304", 4: "0506"}, "010203040506", 1),
+        (4, {0: "010203", 3: "0405"}, "0102030405", 1),
+        (4, {0: "01020304", 3: "040506", 4: "0506"}, "010203040506", 2),
     ],
 )
-def test_reconstruct_from_pcaps(tmp_path, caplog, size, chunks, expected, inconsistent):
+def test_reconstruct_from_pcaps(
+    tmp_path, caplog, size, chunks, expected, num_inconsistent
+):
     packets = [_ota_packet(**{"image.size": str(size)})] + [
         _ota_packet(
             **{
@@ -130,4 +133,4 @@ def test_reconstruct_from_pcaps(tmp_path, caplog, size, chunks, expected, incons
     assert result.exit_code == 0, result.output
     (image,) = tmp_path.glob("*.ota")
     assert image.read_bytes().hex() == expected
-    assert ("Inconsistent" in caplog.text) is inconsistent
+    assert caplog.text.count("Inconsistent") == num_inconsistent
