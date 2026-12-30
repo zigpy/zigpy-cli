@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import functools
 import logging
+import socket
+import sys
 
 import click
-import coloredlogs
+import colorlog
 
 from zigpy_cli.const import LOG_LEVELS
 
@@ -45,26 +47,52 @@ def click_coroutine(cmd):
     return inner
 
 
+def _configure_cli_logging(log_level: int) -> None:
+    """Configure a colored console handler without duplicating it."""
+    handler = next(
+        (
+            handler
+            for handler in ROOT_LOGGER.handlers
+            if isinstance(handler, logging.StreamHandler)
+            and handler.stream is sys.stderr
+        ),
+        None,
+    )
+    if handler is None:
+        handler = logging.StreamHandler()
+        ROOT_LOGGER.addHandler(handler)
+
+    handler.setLevel(log_level)
+    handler.setFormatter(
+        colorlog.ColoredFormatter(
+            fmt=(
+                "%(green)s%(asctime)s.%(msecs)03d%(reset)s"
+                " %(green)s%(hostname)s%(reset)s"
+                " %(blue)s%(name)s%(reset)s"
+                " %(log_color)s%(levelname)s%(reset)s %(message)s"
+            ),
+            datefmt="%Y-%m-%d %H:%M:%S",
+            defaults={"hostname": socket.gethostname()},
+            log_colors={
+                "TRACE": "thin_green",
+                "DEBUG": "green",
+                "INFO": "",
+                "WARNING": "yellow",
+                "ERROR": "red",
+                "CRITICAL": "bold_red",
+            },
+            stream=handler.stream,
+        )
+    )
+
+
 @click.group()
 @click.option("-v", "--verbose", count=True, required=False)
 def cli(verbose):
     # Setup logging
     log_level = LOG_LEVELS[min(verbose, len(LOG_LEVELS) - 1)]
 
-    level_styles = coloredlogs.DEFAULT_LEVEL_STYLES.copy()
-    level_styles["trace"] = level_styles["spam"]
-
     LOGGER.setLevel(log_level)
     ROOT_LOGGER.setLevel(log_level)
 
-    coloredlogs.install(
-        fmt=(
-            "%(asctime)s.%(msecs)03d"
-            " %(hostname)s"
-            " %(name)s"
-            " %(levelname)s %(message)s"
-        ),
-        level=log_level,
-        level_styles=level_styles,
-        logger=ROOT_LOGGER,
-    )
+    _configure_cli_logging(log_level)
