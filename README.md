@@ -21,9 +21,10 @@ Options:
   --help         Show this message and exit.
 
 Commands:
+  db
   ota
-  radio
   pcap
+  radio
 ```
 
 **Make sure ZHA, Zigbee2MQTT, deCONZ, etc. are disabled.** Any software controlling your
@@ -31,9 +32,9 @@ radio requires exclusive access to the hardware: if both are running at once, ne
 
 # Network commands
 Network commands require the radio type to be specified. See `zigpy radio --help` for the list of supported types.
-If your radio requires a different baudrate than the radio library default (mainly EZSP), you must specify it as a command line option. For example, `zigpy radio --baudrate 115200 ezsp backup -`.
+If your radio requires a different baudrate than the radio library default (mainly EZSP), you must specify it as a command line option. For example, `zigpy radio --baudrate 115200 ezsp /dev/ttyUSB0 backup -`.
 
-Similarly if a different flow control is required ("hardware" or "software"), this also must be specified, otherwise the driver default will be used (usually software flow control). For example, `zigpy radio --flow-control hardware znp backup -`.
+Similarly if a different flow control is required ("hardware" or "software"), this also must be specified, otherwise the driver default will be used (software flow control for `ezsp`, none for `znp`). For example, `zigpy radio --flow-control hardware znp /dev/ttyUSB0 backup -`.
 
 ## Network backup
 
@@ -201,15 +202,17 @@ Create a JSON index for a given directory of firmwares:
 $ zigpy ota generate-index --ota-url-root="https://example.org/fw" path/to/firmwares/**/*.ota
 2023-02-14 12:02:03.532 ubuntu zigpy_cli.ota INFO Parsing path/to/firmwares/fw/test.ota
 2023-02-14 12:02:03.533 ubuntu zigpy_cli.ota INFO Writing path/to/firmwares/fw/test.ota
-[
-    {
-        "binary_url": "https://example.org/fw/test.ota",
-        "file_version": 1762356,
-        "image_type": 1234,
-        "manufacturer_id": 5678,
-        "changelog": "",
-        "checksum": "sha3-256:1ddaa649eb920dea9e5f002fe0d1443cc903ac0c1b26e7ad2c97b928edec2786"
-    },
+{
+    "firmwares": [
+        {
+            "binary_url": "https://example.org/fw/test.ota",
+            "file_version": 1762356,
+            "file_size": 163136,
+            "image_type": 1234,
+            "manufacturer_id": 5678,
+            "changelog": "",
+            "checksum": "sha3-256:1ddaa649eb920dea9e5f002fe0d1443cc903ac0c1b26e7ad2c97b928edec2786"
+        },
 ...
 ```
 
