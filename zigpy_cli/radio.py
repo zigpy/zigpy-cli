@@ -188,7 +188,7 @@ async def energy_scan(app, num_scans):
     channel_energies = collections.defaultdict(lambda: collections.deque([], maxlen=5))
 
     for scan in itertools.count():
-        if num_scans != -1 and scan > num_scans:
+        if num_scans != -1 and scan >= num_scans:
             break
 
         results = await app.energy_scan(
@@ -359,7 +359,7 @@ async def network_scan(
     for scan in itertools.count():
         channel = next(channels_iter)
 
-        if num_scans != -1 and scan > num_scans:
+        if num_scans != -1 and scan >= num_scans:
             break
 
         print(f"Scanning channel {channel}\r", end="", flush=True)

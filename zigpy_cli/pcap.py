@@ -46,8 +46,7 @@ def interleave_combine(output):
     writer = ZigpyPcapWriter(output)
     writer.write_header()
 
-    while True:
-        line = sys.stdin.readline()
+    for line in sys.stdin:
         data = json.loads(line)
         packet = t.CapturedPacket(
             timestamp=datetime.datetime.fromisoformat(data["timestamp"]),
