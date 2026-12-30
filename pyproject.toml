@@ -56,7 +56,7 @@ enabled = true
 zigpy = "zigpy_cli.__main__:cli"
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 88
 src = ["zigpy_cli", "tests"]
 
